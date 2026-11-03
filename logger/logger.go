@@ -1,4 +1,4 @@
-package lib
+package logger
 
 import "time"
 
@@ -8,4 +8,4 @@ func (l Logger) Gold(action string, currency string, amount int64) {}
 
 func (l Logger) Inventory() {}
 
-func (l Logger) Error(category string, mes string) {}z
+func (l Logger) Error(category string, mes string) {}
