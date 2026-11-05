@@ -11,19 +11,19 @@ type walletLog struct {
 	time time.Time
 	action string
 	currency string
-	amount int
+	delta int
 	note string
 }
 
 func (w Wallet) logger(tx *sql.Tx, input walletLog) (error) {
 	_, err := tx.Exec(`
-		INSERT INTO wallet_log (time, action, currency, amount, note)
+		INSERT INTO wallet_log (time, action, currency, delta, note)
 		VALUES (?, ?, ?, ?, ?)
 		`,
 		input.time.UTC().Format(time.RFC3339Nano),
 		input.action,
 		input.currency,
-		input.amount,
+		input.delta,
 		input.note,
 	)
 	return err
@@ -44,10 +44,10 @@ func (w Wallet) loggerInit(force bool) (error) {
 	_, err := w.db.Exec(`
 		CREATE TABLE IF NOT EXISTS wallet_log (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			time TEXT,
-			action TEXT,
+			time TEXT NOT NULL,
+			action TEXT NOT NULL,
 			currency TEXT,
-			amount INTEGER,
+			delta INTEGER,
 			note TEXT
 		)
 	`)
@@ -61,7 +61,7 @@ func (w Wallet) loggerInit(force bool) (error) {
 
 func (w Wallet) LoggerShow(recent int) ([]walletLog, error) {
 	rows, err := w.db.Query(`
-		SELECT time, action, currency, amount, note
+		SELECT time, action, currency, delta, note
 		FROM wallet_log
 		ORDER BY time DESC
     	LIMIT ?
@@ -83,7 +83,7 @@ func (w Wallet) LoggerShow(recent int) ([]walletLog, error) {
             &timeStr,
             &entry.action,
             &entry.currency,
-            &entry.amount,
+            &entry.delta,
             &entry.note,
         )
         if err != nil {

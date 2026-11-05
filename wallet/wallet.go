@@ -37,8 +37,8 @@ func (w Wallet) Init(note string, force bool) error {
 
 	_, err = tx.Exec(`
         CREATE TABLE IF NOT EXISTS wallet (
-            currency TEXT PRIMARY KEY,
-            amount INTEGER
+            currency TEXT PRIMARY KEY NOT NULL,
+            amount INTEGER NOT NULL
         )
     `)
     if err != nil {
