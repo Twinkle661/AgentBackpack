@@ -7,22 +7,22 @@ import (
     _ "modernc.org/sqlite"
 )
 
-type inventoryLog struct {
-	time time.Time
-	item string
-	action string
-	note string
+type InventoryLog struct {
+	Time time.Time
+	Item string
+	Action string
+	Note string
 }
 
-func (i Inventory) logger(tx *sql.Tx, input inventoryLog) (error) {
+func (i Inventory) logger(tx *sql.Tx, input InventoryLog) (error) {
 	_, err := tx.Exec(`
 		INSERT INTO inventory_log (time, item, action, note)
 		VALUES (?, ?, ?, ?)
 		`,
-		input.time.UTC().Format(time.RFC3339Nano),
-		input.item,
-		input.action,
-		input.note,
+		input.Time.UTC().Format(time.RFC3339Nano),
+		input.Item,
+		input.Action,
+		input.Note,
 	)
 	if err != nil {
 		err = fmt.Errorf("[ERROR] Inventory DB - logger - attempt to insert log: %v", err)
@@ -30,7 +30,6 @@ func (i Inventory) logger(tx *sql.Tx, input inventoryLog) (error) {
 	}
 	return nil
 }
-
 
 func (i Inventory) loggerInit(force bool) (error) {
 	if force {
@@ -49,7 +48,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 			time TEXT NOT NULL,
 			item TEXT,
 			action TEXT NOT NULL,
-			note TEXT NOT NULL;
+			note TEXT NOT NULL
 		)
 	`)
 	if err != nil {
@@ -60,7 +59,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 	return nil
 }
 
-func (i Inventory) LoggerShow(recent int) ([]inventoryLog, error) {
+func (i Inventory) LoggerShow(recent int) ([]InventoryLog, error) {
 	rows, err := i.db.Query(`
 		SELECT time, item, action, note
 		FROM inventory_log
@@ -73,29 +72,32 @@ func (i Inventory) LoggerShow(recent int) ([]inventoryLog, error) {
     }
 	defer rows.Close()
 
-	var inventoryLogs []inventoryLog
+	var inventoryLogs []InventoryLog
 
 	for rows.Next() {
-		entry := inventoryLog{}
+		entry := InventoryLog{}
         var timeStr string
 
         err := rows.Scan(
             &timeStr,
-            &entry.item,
-            &entry.action,
-            &entry.note,
+            &entry.Item,
+            &entry.Action,
+            &entry.Note,
         )
         if err != nil {
             return nil, err
         }
 
-        entry.time, err = time.Parse(time.RFC3339Nano, timeStr)
+        entry.Time, err = time.Parse(time.RFC3339Nano, timeStr)
         if err != nil {
 			err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to parse time: %v", err)
             return nil, err
         }
 
 		inventoryLogs = append(inventoryLogs, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
     return inventoryLogs, nil

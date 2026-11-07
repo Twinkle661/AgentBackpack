@@ -7,8 +7,8 @@ import (
 
 func (i Inventory) List() ([]InventoryEntry, error) {
 	rows, err := i.db.Query(`
-		SELECT item, in_hotbar, quantity, description, 
-		FROM inventory;
+		SELECT item, in_hotbar, quantity, description
+		FROM inventory
 	`)
     if err != nil {
 		err = fmt.Errorf("[WARN] Inventory DB - List - attempt to select items: %v", err)
@@ -22,15 +22,18 @@ func (i Inventory) List() ([]InventoryEntry, error) {
 		entry := InventoryEntry{}
 
 		if err := rows.Scan(
-			&entry.item,
-			&entry.in_hotbar,
-			&entry.quantity,
-			&entry.description,
+			&entry.Item,
+			&entry.InHotbar,
+			&entry.Quantity,
+			&entry.Description,
 		); err != nil {
 			return nil, err
 		}
 
 		inventories = append(inventories, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
     return inventories, nil
@@ -56,15 +59,18 @@ func (i Inventory) ListHotbar() ([]InventoryEntry, error) {
 		entry := InventoryEntry{}
 
 		if err := rows.Scan(
-			&entry.item,
-			&entry.in_hotbar,
-			&entry.quantity,
-			&entry.description,
+			&entry.Item,
+			&entry.InHotbar,
+			&entry.Quantity,
+			&entry.Description,
 		); err != nil {
 			return nil, err
 		}
 
 		hotitems = append(hotitems, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
     return hotitems, nil
@@ -78,13 +84,13 @@ func (i Inventory) listItem(item string) (InventoryEntry, error) {
 		FROM inventory
 		WHERE item = (?);
 	`, item).Scan(
-		&result.item,
-        &result.in_hotbar,
-        &result.quantity,
-        &result.description,
+		&result.Item,
+        &result.InHotbar,
+        &result.Quantity,
+        &result.Description,
 	)
     if err != nil {
-		err = fmt.Errorf("[WARN] Inventory DB - listItem - attempt to select item: %v", err)
+		err = fmt.Errorf("[WARN] Inventory DB - listItem - attempt to select item: %w", err)
 		return result, err
     }
 

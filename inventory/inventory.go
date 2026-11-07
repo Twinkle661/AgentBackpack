@@ -9,17 +9,42 @@ import (
 	"github.com/Twinkle661/AgentBackpack/internal/config"
 )
 
+func New(db *sql.DB, cfg config.Config) (Inventory, string, error) {
+    inv := Inventory{
+        db:     db,
+        config: cfg,
+    }
+
+	err := inv.Init("New", false)
+	if err != nil {
+		return inv, "", err
+	}
+
+	info, err := inv.Verify()
+	if err != nil {
+		return inv, "", err
+	}
+
+	return inv, info, nil
+}
+
 type Inventory struct {
-	dataPath string
 	db *sql.DB
 	config config.Config
 }
 
 type InventoryEntry struct {
-	item string
-	in_hotbar bool
-	quantity int
-	description string
+	Item string
+	InHotbar bool
+	Quantity int
+	Description string
+}
+
+var inventoryFields = []string {
+	"item",
+	"in_hotbar",
+	"quantity",
+	"description",
 }
 
 func (i Inventory) Init(note string, force bool) error {
@@ -61,7 +86,7 @@ func (i Inventory) Init(note string, force bool) error {
 
 	// Logging
 	if force {
-		err = i.logger(tx, inventoryLog{
+		err = i.logger(tx, InventoryLog{
 			time.Now(),
 			"",
 			"INIT: FORCE",
@@ -93,6 +118,9 @@ func (i Inventory) Verify() (string, error) {
 	var hotbarCount int
 	for rows.Next() {
 		hotbarCount++
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
 	}
 
 	hotbarLimit := i.config.Inventory.Hotbar_slots

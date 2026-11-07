@@ -3,13 +3,13 @@ package inventory
 import (
 	"fmt"
 	"errors"
+	"slices"
 	"time"
 	"database/sql"
-	"reflect"
 )
 
 func (i Inventory) Put(entry InventoryEntry, note string,) error {
-	itemFound, err := i.listItem(entry.item)
+	itemFound, err := i.listItem(entry.Item)
 	if err == nil {
 		err = fmt.Errorf("[WARN] Inventory DB - Put - Item existed, use Patch instead: %v", itemFound)
 		return err
@@ -29,10 +29,10 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
 		(item, in_hotbar, quantity, description)
 		VALUES (?, ?, ?, ?)
 		`,
-		entry.item,
-		entry.in_hotbar,
-		entry.quantity,
-		entry.description,
+		entry.Item,
+		entry.InHotbar,
+		entry.Quantity,
+		entry.Description,
 	)
     if err != nil {
 		err = fmt.Errorf("[ERROR] Inventory DB - Put - attempt to insert item: %v", err)
@@ -40,14 +40,14 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
     }
 
 	// Log
-	logEntry := inventoryLog{
+	logEntry := InventoryLog{
 		time.Now(),
-		entry.item,
+		entry.Item,
 		fmt.Sprintf(
-			"PUT: In_hotbar = %t, Quantity = %d, Description = %s",
-			entry.in_hotbar,
-			entry.quantity,
-			entry.description,
+			"PUT: InHotbar = %t, Quantity = %d, Description = %s",
+			entry.InHotbar,
+			entry.Quantity,
+			entry.Description,
 		),
 		note,
 	}
@@ -65,10 +65,8 @@ func (i Inventory) Patch(
 	value any,
 	note string,
 ) error {
-	// Verify fields
-	t := reflect.TypeOf(InventoryEntry{})
-	_, exists := t.FieldByName(field)
-	if !exists || field == "ID" {
+	// Verify input
+	if !slices.Contains(inventoryFields, field) || field == "ID" {
 		err := fmt.Errorf("[ERROR] Inventory DB - Patch - Invalid field: %s", field)
 		return err
 	}
@@ -78,6 +76,14 @@ func (i Inventory) Patch(
 		return err
 	} 
 
+	_, err:= i.listItem(item)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = fmt.Errorf("[ERROR] Inventory DB - Patch - Item not exist")
+		return err
+	}else if err != nil {
+        return err
+    }
+
 	// Begin
 	tx, err := i.db.Begin()
     if err != nil {
@@ -85,16 +91,20 @@ func (i Inventory) Patch(
     }
     defer tx.Rollback()
 
-	oldEntry, err:= i.listItem(item)
+	// Collect old value
+	var oldValue any
+	query := fmt.Sprintf(`SELECT %s
+		FROM inventory 
+		WHERE item = (?)`, field)
+	
+	err = tx.QueryRow(query, item).Scan(&oldValue)
 	if err != nil {
-        return err
-    }
-
-	oldValue := reflect.ValueOf(oldEntry).FieldByName(field).Interface()
+		return err
+	}
 
 	// Patch
-	query := fmt.Sprintf(`UPDATE inventory (%s)
-		VALUES (?) 
+	query = fmt.Sprintf(`UPDATE inventory
+		SET %s = (?) 
 		WHERE item = (?)`, field)
 
 	_, err = tx.Exec(
@@ -108,7 +118,7 @@ func (i Inventory) Patch(
     }
 
 	// Log
-	logEntry := inventoryLog{
+	logEntry := InventoryLog{
 		time.Now(),
 		item,
 		fmt.Sprintf(
@@ -131,6 +141,13 @@ func (i Inventory) Drop(
 	item string,
 	note string,
 ) error {
+	_, err:= i.listItem(item)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = fmt.Errorf("[ERROR] Inventory DB - Drop - Item not exist")
+		return err
+	}else if err != nil {
+        return err
+    }
 
 	// Begin
 	tx, err := i.db.Begin()
@@ -140,7 +157,7 @@ func (i Inventory) Drop(
     defer tx.Rollback()
 
 	// Drop
-	_, err = tx.Exec(`DELETE FROM inventory WHERE (?);`,
+	dropResult, err := tx.Exec(`DELETE FROM inventory WHERE item = (?);`,
 		item,
 	)
     if err != nil {
@@ -148,8 +165,18 @@ func (i Inventory) Drop(
         return err
     }
 
+
+    // Exam success
+    rowsAffected, err := dropResult.RowsAffected()
+    if err != nil {
+        return err
+    } else if rowsAffected != 1 {
+		err := fmt.Errorf("[ERROR] Inventory DB - Drop - Drop not act as expected: item = %s", item)
+        return err
+	}
+
 	// Log
-	logEntry := inventoryLog{
+	logEntry := InventoryLog{
 		time.Now(),
 		item,
 		"DROP ITEM",
