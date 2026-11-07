@@ -1,8 +1,7 @@
 package inventory
 
 import (
-	"log"
-    _ "modernc.org/sqlite"
+	"fmt"
 )
 
 
@@ -12,7 +11,7 @@ func (i Inventory) List() ([]InventoryEntry, error) {
 		FROM inventory;
 	`)
     if err != nil {
-        log.Printf("", err)
+		err = fmt.Errorf("[WARN] Inventory DB - List - attempt to select items: %v", err)
 		return nil, err
     }
 	defer rows.Close()
@@ -37,19 +36,21 @@ func (i Inventory) List() ([]InventoryEntry, error) {
     return inventories, nil
 }
 
-func (i Inventory) ListHotkeys() ([]InventoryEntry, error) {
+func (i Inventory) ListHotbar() ([]InventoryEntry, error) {
 	rows, err := i.db.Query(`
 		SELECT item, in_hotbar, quantity, description
 		FROM inventory
 		WHERE in_hotbar IS TRUE
-	`)
+		ORDER BY item DESC
+		LIMIT (?)
+	`, i.config.Inventory.Hotbar_slots)
     if err != nil {
-        log.Printf("", err)
+		err = fmt.Errorf("[WARN] Inventory DB - ListHotbar - attempt to select items: %v", err)
 		return nil, err
     }
 	defer rows.Close()
 
-	var hotkeys []InventoryEntry
+	var hotitems []InventoryEntry
 
 	for rows.Next() {
 		entry := InventoryEntry{}
@@ -63,10 +64,10 @@ func (i Inventory) ListHotkeys() ([]InventoryEntry, error) {
 			return nil, err
 		}
 
-		hotkeys = append(hotkeys, entry)
+		hotitems = append(hotitems, entry)
 	}
 
-    return hotkeys, err
+    return hotitems, nil
 }
 
 func (i Inventory) listItem(item string) (InventoryEntry, error) {
@@ -76,11 +77,16 @@ func (i Inventory) listItem(item string) (InventoryEntry, error) {
 		SELECT item, in_hotbar, quantity, description
 		FROM inventory
 		WHERE item = (?);
-	`, item).Scan(&result)
+	`, item).Scan(
+		&result.item,
+        &result.in_hotbar,
+        &result.quantity,
+        &result.description,
+	)
     if err != nil {
-        log.Printf("", err)
+		err = fmt.Errorf("[WARN] Inventory DB - listItem - attempt to select item: %v", err)
 		return result, err
     }
 
-    return result, err
+    return result, nil
 }

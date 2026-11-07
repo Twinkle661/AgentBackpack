@@ -1,13 +1,22 @@
 package inventory
 
 import (
-	"log"
 	"fmt"
+	"errors"
 	"time"
+	"database/sql"
 	"reflect"
 )
 
 func (i Inventory) Put(entry InventoryEntry, note string,) error {
+	itemFound, err := i.listItem(entry.item)
+	if err == nil {
+		err = fmt.Errorf("[WARN] Inventory DB - Put - Item existed, use Patch instead: %v", itemFound)
+		return err
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
 	tx, err := i.db.Begin()
     if err != nil {
         return err
@@ -18,8 +27,7 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
 	_, err = tx.Exec(`
 		INSERT INTO inventory 
 		(item, in_hotbar, quantity, description)
-		VALUES (?, ?, ?, ?) 
-		ON CONFLICT DO NOTHING;
+		VALUES (?, ?, ?, ?)
 		`,
 		entry.item,
 		entry.in_hotbar,
@@ -27,7 +35,7 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
 		entry.description,
 	)
     if err != nil {
-		log.Printf("", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - Put - attempt to insert item: %v", err)
         return err
     }
 
@@ -45,29 +53,29 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
 	}
 	err = i.logger(tx, logEntry)
 	if err != nil {
-		log.Printf("", err)
         return err
     }
 
     return tx.Commit()
 }
-  
+
 func (i Inventory) Patch(
 	item string,
 	field string,
 	value any,
 	note string,
 ) error {
-
-	// Verify field
+	// Verify fields
 	t := reflect.TypeOf(InventoryEntry{})
 	_, exists := t.FieldByName(field)
 	if !exists || field == "ID" {
-		return fmt.Errorf("invalid field: %s", field)
+		err := fmt.Errorf("[ERROR] Inventory DB - Patch - Invalid field: %s", field)
+		return err
 	}
 
 	if item == "" {
-		return fmt.Errorf("Item cannot be empty")
+		err := fmt.Errorf("[ERROR] Inventory DB - Patch - Must specify item")
+		return err
 	} 
 
 	// Begin
@@ -95,7 +103,7 @@ func (i Inventory) Patch(
 		item,
 	)
     if err != nil {
-		log.Printf("", err)
+		err := fmt.Errorf("[ERROR] Inventory DB - Patch - attempt to Patch: %v", err)
         return err
     }
 
@@ -113,7 +121,6 @@ func (i Inventory) Patch(
 	}
 	err = i.logger(tx, logEntry)
 	if err != nil {
-		log.Printf("", err)
         return err
     }
 
@@ -137,7 +144,7 @@ func (i Inventory) Drop(
 		item,
 	)
     if err != nil {
-		log.Printf("", err)
+		err := fmt.Errorf("[ERROR] Inventory DB - Drop - attempt to Delete item: %v", err)
         return err
     }
 
@@ -150,7 +157,6 @@ func (i Inventory) Drop(
 	}
 	err = i.logger(tx, logEntry)
 	if err != nil {
-		log.Printf("", err)
         return err
     }
 

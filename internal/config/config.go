@@ -1,9 +1,9 @@
 package config
 
 type Config struct {
-	debug bool
-	inventory struct {
-		hotkey_slots int
+	Debug bool
+	Inventory struct {
+		Hotbar_slots int
 	}
-	wallet struct {}
+	Wallet struct {}
 }

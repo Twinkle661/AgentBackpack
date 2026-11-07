@@ -1,7 +1,7 @@
 package inventory
 
 import (
-	"log"
+	"fmt"
 	"time"
     "database/sql"
     _ "modernc.org/sqlite"
@@ -24,7 +24,11 @@ func (i Inventory) logger(tx *sql.Tx, input inventoryLog) (error) {
 		input.action,
 		input.note,
 	)
-	return err
+	if err != nil {
+		err = fmt.Errorf("[ERROR] Inventory DB - logger - attempt to insert log: %v", err)
+		return err
+	}
+	return nil
 }
 
 
@@ -34,7 +38,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 			DROP TABLE IF EXISTS inventory_log
 		`)
 		if err != nil {
-			log.Printf("", err)
+			err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to drop table: %v", err)
 			return err
 		}
 	}
@@ -49,7 +53,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 		)
 	`)
 	if err != nil {
-		log.Printf("", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to create table: %v", err)
 		return err
 	}
 
@@ -61,10 +65,10 @@ func (i Inventory) LoggerShow(recent int) ([]inventoryLog, error) {
 		SELECT time, item, action, note
 		FROM inventory_log
 		ORDER BY time DESC
-    	LIMIT ?
+    	LIMIT (?)
 	`, recent)
     if err != nil {
-        log.Printf("", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to search: %v", err)
 		return nil, err
     }
 	defer rows.Close()
@@ -87,11 +91,12 @@ func (i Inventory) LoggerShow(recent int) ([]inventoryLog, error) {
 
         entry.time, err = time.Parse(time.RFC3339Nano, timeStr)
         if err != nil {
+			err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to parse time: %v", err)
             return nil, err
         }
 
 		inventoryLogs = append(inventoryLogs, entry)
 	}
 
-    return inventoryLogs, err
+    return inventoryLogs, nil
 }
