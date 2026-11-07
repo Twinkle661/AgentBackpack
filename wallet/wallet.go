@@ -1,40 +1,64 @@
 package wallet
 
 import (
-	"errors"
-	"log"
+	"fmt"
 	"time"
+	"strings"
     "database/sql"
     _ "modernc.org/sqlite"
 )
 
+func New(db *sql.DB) (Wallet, string, error) {
+    w := Wallet{
+        db: db,
+    }
+
+	err := w.loggerInit(false)
+    if err != nil {
+		return w, "", err
+    }
+
+	err = w.Init("New", false)
+	if err != nil {
+		return w, "", nil
+	}
+
+	info, err := w.Normalize()
+	if err != nil {
+		return w, "", nil
+	}
+
+	return w, info, nil
+}
+
 type Wallet struct {
-	dataPath string
 	db *sql.DB
 }
 
+type WalletEntry struct {
+	Currency	string	`db:"currency"`
+	Amount		int64	`db:"amount"`
+}
+
 func (w Wallet) Init(note string, force bool) error {
-	err := w.loggerInit(false)
-    if err != nil {
-        return err
-    }
-	
 	tx, err := w.db.Begin()
     if err != nil {
         return err
     }
     defer tx.Rollback()
 
+	// Force Init
 	if force {
 		_, err = tx.Exec(`
 			DROP TABLE IF EXISTS wallet
 		`)
 		if err != nil {
-			log.Printf("", err)
+			err = fmt.Errorf("[ERROR] Wallet DB - Init - attempt to drop table: %w", err)
 			return err
 		}
 	}
 
+	// Init
 	_, err = tx.Exec(`
         CREATE TABLE IF NOT EXISTS wallet (
             currency TEXT PRIMARY KEY NOT NULL,
@@ -42,154 +66,94 @@ func (w Wallet) Init(note string, force bool) error {
         )
     `)
     if err != nil {
-        log.Printf("", err)
+		err = fmt.Errorf("[ERROR] Wallet DB - Init - attempt to create table: %w", err)
 		return err
     }
 
-
+	// Logging
 	if force {
-		err = w.logger(tx, walletLog{
+		err = w.logger(tx, WalletLog{
 			time.Now(),
-			"initForce",
 			"",
+			"INIT: FORCE",
 			0,
 			note,
 		})
 		if err != nil {
-			log.Printf("", err)
 			return err
 		}
-	} else {
-		err = w.logger(tx, walletLog{
-			time.Now(),
-			"init",
-			"",
-			0,
-			note,
-		})
-		if err != nil {
-			log.Printf("", err)
-			return err
-		}
+	}	// Not logging non descructive init
+
+    return tx.Commit()
+}
+
+func (w Wallet) Normalize() (string, error) {
+	var infoList []string
+
+	tx, err := w.db.Begin()
+    if err != nil {
+        return "", err
+    }
+    defer tx.Rollback()		
+
+	// Remove 0 values
+	zeroRows, err := tx.Query(`
+		SELECT currency
+		FROM inventory
+		WHERE amount = 0
+	`)
+	if err != nil {
+		return  "", err
 	}
 
-    return tx.Commit()
-}
+	var zeroCurrencies []string
 
-func (w Wallet) Set(currency string, amount int, note string, force bool) error {
-	// Old data check
-	oldData, err := w.Show(currency)
-    if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		log.Printf("", err)
-        return err
-    }
-	if oldData != 0 && !force {
-		log.Printf("", err)
-        return err
-    }
+	for zeroRows.Next() {
+		var zeroCurrency string
 
-	// Transaction begin
-	tx, err := w.db.Begin()
-    if err != nil {
-        return err
-    }
-    defer tx.Rollback()
+		if err := zeroRows.Scan(&zeroCurrency); err != nil {
+			return "", err
+		}
 
-	// Execs
-	_, err = tx.Exec(`
-		INSERT INTO wallet (currency, amount)
-		VALUES (?, ?) 
-		ON CONFLICT(currency)
-		DO UPDATE SET amount = excluded.amount`,
-		currency,
-		amount,
-	)
-    if err != nil {
-		log.Printf("", err)
-        return err
-    }
+		zeroCurrencies = append(zeroCurrencies, zeroCurrency)
+	}
 
-	err = w.logger(tx, walletLog{
-		time.Now(),
-		"set",
-		currency,
-		amount,
-		note,
-	})
-	if err != nil {
-		log.Printf("", err)
-        return err
-    }
+	if len(zeroCurrencies) != 0 {
+		// Delete
+		deleteResult, err := tx.Exec(`
+			DELETE FROM wallet
+			WHERE amount = 0
+		`)
+		if err != nil {
+			return "", err
+		}
 
-    return tx.Commit()
-}
+		// Verify deleted
+		affected, err := deleteResult.RowsAffected()
+		if err != nil {
+			return "", err
+		} else if int(affected) != len(zeroCurrencies) {
+			err := fmt.Errorf("[ERROR] Wallet DB - Normalize - Delete zero value currencies not act as expected")
+			return "", err
+		}
 
-func (w Wallet) Add(currency string, amount int, note string) error {
-	tx, err := w.db.Begin()
-    if err != nil {
-        return err
-    }
-    defer tx.Rollback()
+		actInfo := fmt.Sprintf("Removed 0 Amount Currencies: %v", zeroCurrencies)
 
-	_, err = tx.Exec(`
-		INSERT INTO wallet (currency, amount)
-		VALUES (?, ?) 
-		ON CONFLICT(currency)
-		DO UPDATE SET amount = wallet.amount + excluded.amount`,
-		currency,
-		amount,
-	)
-    if err != nil {
-		log.Printf("", err)
-        return err
-    }
+		// Log
+		logEntry := WalletLog{
+			time.Now(),
+			"",
+			actInfo,
+			0,
+			"Normalizing",
+		}
+		w.logger(tx, logEntry)
 
-	err = w.logger(tx, walletLog{
-		time.Now(),
-		"add",
-		currency,
-		amount,
-		note,
-	})
-	if err != nil {
-		log.Printf("", err)
-        return err
-    }
+		// Append info
+		infoList = append(infoList, actInfo)
+	}
 
-    return tx.Commit()
-}
-
-func (w Wallet) Deduct(currency string, amount int, note string) error {
-	tx, err := w.db.Begin()
-    if err != nil {
-        return err
-    }
-    defer tx.Rollback()
-
-	_, err = tx.Exec(`
-		INSERT INTO wallet (currency, amount)
-		VALUES (?, ?) 
-		ON CONFLICT(currency)
-		DO UPDATE SET amount = wallet.amount + excluded.amount`,
-		currency,
-		-amount,
-	)
-    if err != nil {
-		log.Printf("", err)
-        return err
-    }
-
-	err = w.logger(tx, walletLog{
-		time.Now(),
-		"deduct",
-		currency,
-		amount,
-		note,
-	})
-	if err != nil {
-		log.Printf("", err)
-        return err
-    }
-
-    return tx.Commit()
+	// Return
+	info := strings.Join(infoList, "\n")
+	return info, nil
 }

@@ -1,9 +1,10 @@
 package wallet
 
 import (
+	"fmt"
+	"regexp"
 	"strings"
 	"strconv"
-	"errors"
 )
 
 // Currency devimals
@@ -22,35 +23,48 @@ func getDevimal(currency string) int {
 
 }
 
-// ParseAmount("GBP", "12.30") => 1230
-
-func (w Wallet) parseAmount(currency string, amount string) (int64, error) {
-	devimal := getDevimal(currency)
-
-    parts := strings.Split(amount, ".")
-    if len(parts[1]) != devimal {
-        return 0, errors.New("")
-    }
-
-	numInt, err := strconv.Atoi(strings.Replace(amount, ".", "", 1))
-	if err != nil {
-		return 0, errors.New("")
+func (w Wallet) AmountParser(currency string, input string) (int64, string, error) {
+	// Input Verify
+	re := regexp.MustCompile(`/^-?\d+(\.\d+)?$/`)
+	if !re.MatchString(input) {
+		err := fmt.Errorf(`[WARN] Wallet DB - AmountParser - amount input should be valid number: input = %s`, input)
+		return 0, "", err
 	}
 
-	return int64(numInt), nil
-}
-
-// FormatAmount("GBP", 1230)  => "12.30"
-
-func (w Wallet) formatAmount(currency string, amount int64) (string, error) {
+	// Logic & Route
 	devimal := getDevimal(currency)
+	var returnInt int64 = 0
+	var returnStr string = ""
+	
+	re = regexp.MustCompile(`/\.\d+$/`)
+	isInt := re.MatchString(input)
 
-	numStr := strconv.Itoa(int(amount))
+	if isInt {
+		// Int to Str ("GBP", 1230)  => "12.30"
+		n := len(input)
+		if n <= devimal {
+			patchNumber := devimal - n + 1
 
-	n := len(numStr)
-	if n < devimal {
-		return "0" + "." + numStr, nil
+			input = strings.Repeat("0", patchNumber) + input
+		}
+
+		returnStr = input[:n-devimal] + "." + input[n-devimal:]
+
+	} else {
+		// Str to Int ("GBP", "12.30") => 1230
+		parts := strings.Split(input, ".")
+		if len(parts[1]) != devimal {
+			err := fmt.Errorf(`[WARN] Wallet DB - AmountParser - input devimal not match currency: input = %s, expected devimals = %d`, input, devimal)
+			return 0, "", err
+		}
+
+		numInt, err := strconv.Atoi(strings.Replace(input, ".", "", 1))
+		if err != nil {
+			return 0, "", err
+		}
+
+		returnInt = int64(numInt)
 	}
 
-	return numStr[:n-devimal] + "." + numStr[n-devimal:], nil
+	return returnInt, returnStr, nil
 }

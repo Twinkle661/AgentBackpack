@@ -25,7 +25,7 @@ func (i Inventory) logger(tx *sql.Tx, input InventoryLog) (error) {
 		input.Note,
 	)
 	if err != nil {
-		err = fmt.Errorf("[ERROR] Inventory DB - logger - attempt to insert log: %v", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - logger - attempt to insert log: %w", err)
 		return err
 	}
 	return nil
@@ -37,7 +37,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 			DROP TABLE IF EXISTS inventory_log
 		`)
 		if err != nil {
-			err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to drop table: %v", err)
+			err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to drop table: %w", err)
 			return err
 		}
 	}
@@ -52,7 +52,7 @@ func (i Inventory) loggerInit(force bool) (error) {
 		)
 	`)
 	if err != nil {
-		err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to create table: %v", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - loggerInit - attempt to create table: %w", err)
 		return err
 	}
 
@@ -64,10 +64,10 @@ func (i Inventory) LoggerShow(recent int) ([]InventoryLog, error) {
 		SELECT time, item, action, note
 		FROM inventory_log
 		ORDER BY time DESC
-    	LIMIT (?)
+    	LIMIT ?
 	`, recent)
     if err != nil {
-		err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to search: %v", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to show recents: %w", err)
 		return nil, err
     }
 	defer rows.Close()
@@ -90,7 +90,7 @@ func (i Inventory) LoggerShow(recent int) ([]InventoryLog, error) {
 
         entry.Time, err = time.Parse(time.RFC3339Nano, timeStr)
         if err != nil {
-			err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to parse time: %v", err)
+			err = fmt.Errorf("[ERROR] Inventory DB - LoggerShow - attempt to parse time: %w", err)
             return nil, err
         }
 

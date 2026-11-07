@@ -11,7 +11,7 @@ func (i Inventory) List() ([]InventoryEntry, error) {
 		FROM inventory
 	`)
     if err != nil {
-		err = fmt.Errorf("[WARN] Inventory DB - List - attempt to select items: %v", err)
+		err = fmt.Errorf("[WARN] Inventory DB - List - attempt to select items: %w", err)
 		return nil, err
     }
 	defer rows.Close()
@@ -48,7 +48,7 @@ func (i Inventory) ListHotbar() ([]InventoryEntry, error) {
 		LIMIT (?)
 	`, i.config.Inventory.Hotbar_slots)
     if err != nil {
-		err = fmt.Errorf("[WARN] Inventory DB - ListHotbar - attempt to select items: %v", err)
+		err = fmt.Errorf("[WARN] Inventory DB - ListHotbar - attempt to select items: %w", err)
 		return nil, err
     }
 	defer rows.Close()

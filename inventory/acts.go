@@ -2,18 +2,19 @@ package inventory
 
 import (
 	"fmt"
+	"time"
 	"errors"
 	"slices"
-	"time"
 	"database/sql"
 )
 
 func (i Inventory) Put(entry InventoryEntry, note string,) error {
+	// Check Exists
 	itemFound, err := i.listItem(entry.Item)
 	if err == nil {
 		err = fmt.Errorf("[WARN] Inventory DB - Put - Item existed, use Patch instead: %v", itemFound)
 		return err
-	} else if !errors.Is(err, sql.ErrNoRows) {
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 
@@ -35,7 +36,7 @@ func (i Inventory) Put(entry InventoryEntry, note string,) error {
 		entry.Description,
 	)
     if err != nil {
-		err = fmt.Errorf("[ERROR] Inventory DB - Put - attempt to insert item: %v", err)
+		err = fmt.Errorf("[ERROR] Inventory DB - Put - attempt to insert item: %w", err)
         return err
     }
 
@@ -67,18 +68,18 @@ func (i Inventory) Patch(
 ) error {
 	// Verify input
 	if !slices.Contains(inventoryFields, field) || field == "ID" {
-		err := fmt.Errorf("[ERROR] Inventory DB - Patch - Invalid field: %s", field)
+		err := fmt.Errorf("[WARN] Inventory DB - Patch - Invalid field: %s", field)
 		return err
 	}
 
 	if item == "" {
-		err := fmt.Errorf("[ERROR] Inventory DB - Patch - Must specify item")
+		err := fmt.Errorf("[WARN] Inventory DB - Patch - Must specify item")
 		return err
 	} 
 
 	_, err:= i.listItem(item)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = fmt.Errorf("[ERROR] Inventory DB - Patch - Item not exist")
+		err = fmt.Errorf("[WARN] Inventory DB - Patch - Item not exist")
 		return err
 	}else if err != nil {
         return err
@@ -113,7 +114,7 @@ func (i Inventory) Patch(
 		item,
 	)
     if err != nil {
-		err := fmt.Errorf("[ERROR] Inventory DB - Patch - attempt to Patch: %v", err)
+		err := fmt.Errorf("[ERROR] Inventory DB - Patch - attempt to Patch: %w", err)
         return err
     }
 
@@ -161,7 +162,7 @@ func (i Inventory) Drop(
 		item,
 	)
     if err != nil {
-		err := fmt.Errorf("[ERROR] Inventory DB - Drop - attempt to Delete item: %v", err)
+		err := fmt.Errorf("[ERROR] Inventory DB - Drop - attempt to Delete item: %w", err)
         return err
     }
 

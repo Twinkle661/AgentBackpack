@@ -10,22 +10,27 @@ import (
 )
 
 func New(db *sql.DB, cfg config.Config) (Inventory, string, error) {
-    inv := Inventory{
+    i := Inventory{
         db:     db,
         config: cfg,
     }
 
-	err := inv.Init("New", false)
+	err := i.loggerInit(false)
+    if err != nil {
+		return i, "", err
+    }
+
+	err = i.Init("New", false)
 	if err != nil {
-		return inv, "", err
+		return i, "", err
 	}
 
-	info, err := inv.Verify()
+	info, err := i.Verify()
 	if err != nil {
-		return inv, "", err
+		return i, "", err
 	}
 
-	return inv, info, nil
+	return i, info, nil
 }
 
 type Inventory struct {
@@ -48,11 +53,6 @@ var inventoryFields = []string {
 }
 
 func (i Inventory) Init(note string, force bool) error {
-	err := i.loggerInit(false)
-    if err != nil {
-        return err
-    }
-	
 	tx, err := i.db.Begin()
     if err != nil {
         return err
@@ -65,7 +65,7 @@ func (i Inventory) Init(note string, force bool) error {
 			DROP TABLE IF EXISTS inventory
 		`)
 		if err != nil {
-			err = fmt.Errorf("[ERROR] Inventory DB - Init - attempt to drop table: %v", err)
+			err = fmt.Errorf("[ERROR] Inventory DB - Init - attempt to drop table: %w", err)
 			return err
 		}
 	}
@@ -80,7 +80,7 @@ func (i Inventory) Init(note string, force bool) error {
         )
     `)
     if err != nil {
-        err = fmt.Errorf("[ERROR] Inventory DB - Init - attempt to create table: %v", err)
+        err = fmt.Errorf("[ERROR] Inventory DB - Init - attempt to create table: %w", err)
 		return err
     }
 
@@ -110,7 +110,7 @@ func (i Inventory) Verify() (string, error) {
 		WHERE in_hotbar IS TRUE
 	`)
     if err != nil {
-        err = fmt.Errorf("[ERROR] Inventory DB - Verify - attempt to verify hotbar: %v", err)
+        err = fmt.Errorf("[ERROR] Inventory DB - Verify - attempt to verify hotbar: %w", err)
 		return "", err
     }
 	defer rows.Close()
