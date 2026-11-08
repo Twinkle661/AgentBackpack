@@ -74,10 +74,12 @@ func (i Inventory) Init(note string, force bool) error {
 	_, err = tx.Exec(`
         CREATE TABLE IF NOT EXISTS inventory (
             item TEXT PRIMARY KEY NOT NULL,
-			in_hotbar BOOL,
-			quantity INTEGER NOT NULL,
+			in_hotbar INTEGER NOT NULL DEFAULT 0
+				CHECK (in_hotbar IN (0, 1)),
+			quantity INTEGER NOT NULL
+				CHECK (quantity >= 0),
     		description TEXT NOT NULL
-        )
+        ) STRICT;
     `)
     if err != nil {
         err = fmt.Errorf("[ERROR] Inventory DB - Init - attempt to create table: %w", err)
