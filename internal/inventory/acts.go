@@ -107,9 +107,28 @@ func (i Inventory) Patch(
     }
 
 	if note == "" {
-		err := fmt.Errorf("[WARN] Inventory DB - Put - Must have note")
+		err := fmt.Errorf("[WARN] Inventory DB - Patch - Must have note")
 		return err
 	}
+
+	// Value type exame
+	// _, ok := value.(bool)
+	// if field == "in_hotbar" && !ok {
+	// 	err := fmt.Errorf("[WARN] Inventory DB - Patch - Wrong value type")
+	// 	return err
+	// }
+
+	// _, ok = value.(int)
+	// if field == "quantity" && !ok {
+	// 	err := fmt.Errorf("[WARN] Inventory DB - Patch - Wrong value type")
+	// 	return err
+	// }
+
+	// _, ok = value.(string)
+	// if field == "description" && !ok {
+	// 	err := fmt.Errorf("[WARN] Inventory DB - Patch - Wrong value type")
+	// 	return err
+	// }
 
 	// Begin
 	tx, err := i.db.Begin()

@@ -46,7 +46,7 @@ func (wal *APIWallet) listCurrency(
 // Set
 
 type APICurrencySet struct {
-	Amount	int64	`json:"currency"`
+	Amount	string	`json:"amount"`
 	Note	string	`json:"note"`
 	Force	bool	`json:"force"`
 }
@@ -82,7 +82,7 @@ func (wal *APIWallet) setCurrency(
 }
 
 type APICurrencyAlt struct {
-	Delta	int64	`json:"currency"`
+	Delta	string	`json:"delta"`
 	Note	string	`json:"note"`
 }
 

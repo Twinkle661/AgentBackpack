@@ -10,22 +10,22 @@ import (
 
 // Lists
 type MCPCurrencyList struct {
-	Currency string `json:"currency"`
+	Currency string `json:"currency" jsonschema:"Uppercase three-letter currency code, e.g. GBP, JPY, KWD."`
 }
 
 // Acts
 // Set
 type MCPCurrencySet struct {
-	Currency string `json:"currency"`
-	Amount   int64  `json:"amount"`
-	Note     string `json:"note"`
-	Force    bool   `json:"force,omitempty"`
+	Currency string `json:"currency" jsonschema:"Uppercase three-letter currency code, e.g. GBP, JPY, KWD."`
+	Amount   string `json:"amount" jsonschema:"Nonzero balance as a numeric string. Decimal strings use major units with exactly 2 decimal places by default, 3 for KWD, and no decimal point for JPY. Integer strings use minor units: GBP 1230 means 12.30 GBP. No currency symbols, commas, or exponent notation."`
+	Note     string `json:"note" jsonschema:"Required nonempty reason for setting the balance."`
+	Force    bool   `json:"force,omitempty" jsonschema:"Set true to overwrite an existing currency balance; defaults to false."`
 }
 
 // Add / Deduct
 type MCPCurrencyAlt struct {
-	Currency string `json:"currency"`
-	Delta    int64  `json:"delta"`
+	Currency string `json:"currency" jsonschema:"Uppercase three-letter currency code, e.g. GBP, JPY, KWD."`
+	Delta    string `json:"delta" jsonschema:"Positive change as a numeric string. Decimal strings use major units with exactly 2 decimal places by default, 3 for KWD, and no decimal point for JPY. Integer strings use minor units: GBP 1230 means 12.30 GBP. For deductions also pass a positive value. No currency symbols, commas, or exponent notation."`
 	Note     string `json:"note,omitempty"`
 }
 

@@ -14,7 +14,11 @@ func (w Wallet) Set(entry WalletEntry, note string, force bool) error {
 		return err
 	}
 
-	if entry.Amount == 0 {
+	amount, _, err := w.AmountParser(entry.Currency, entry.Amount)
+	if err != nil {
+		return err
+	}
+	if amount == 0 {
 		err := fmt.Errorf("[WARN] Wallet DB - Set - Amount cannot be 0")
 		return err
 	}
@@ -46,7 +50,7 @@ func (w Wallet) Set(entry WalletEntry, note string, force bool) error {
 		ON CONFLICT(currency)
 		DO UPDATE SET amount = excluded.amount`,
 		entry.Currency,
-		entry.Amount,
+		amount,
 	)
     if err != nil {
 		err = fmt.Errorf("[ERROR] Wallet DB - Set - attempt to insert currency: %w", err)
@@ -58,7 +62,7 @@ func (w Wallet) Set(entry WalletEntry, note string, force bool) error {
 		time.Now(),
 		entry.Currency,
 		"Set currency amount",
-		entry.Amount,
+		amount,
 		note,
 	}
 	err = w.logger(tx, logEntry)
@@ -92,9 +96,14 @@ func (w Wallet) actionVerify(currency string, delta int64) error {
 	return nil
 }
 
-func (w Wallet) Add(currency string, delta int64, note string) error {
+func (w Wallet) Add(currency string, deltaStr string, note string) error {
+	delta, _, err := w.AmountParser(currency, deltaStr)
+	if err != nil {
+		return err
+	}
+
 	// Check Exists
-	err := w.actionVerify(currency, delta)
+	err = w.actionVerify(currency, delta)
 	if err != nil {
 		return err
 	}
@@ -135,9 +144,14 @@ func (w Wallet) Add(currency string, delta int64, note string) error {
     return tx.Commit()
 }
 
-func (w Wallet) Deduct(currency string, delta int64, note string) error {
+func (w Wallet) Deduct(currency string, deltaStr string, note string) error {
+	delta, _, err := w.AmountParser(currency, deltaStr)
+	if err != nil {
+		return err
+	}
+
 	// Check Exists
-	err := w.actionVerify(currency, delta)
+	err = w.actionVerify(currency, delta)
 	if err != nil {
 		return err
 	}

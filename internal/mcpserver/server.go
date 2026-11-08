@@ -59,25 +59,25 @@ func New(
 	// Lists
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "wallet_list",
-		Description: "List all wallet currencies.",
+		Description: "List all wallet currencies and balances. Amount values are formatted numeric strings in major currency units.",
 	}, w.listAll)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "wallet_list_currency",
-		Description: "List the balance of a currency.",
+		Description: "List the balance of a currency. Amount is a formatted numeric string in major currency units.",
 	}, w.listCurrency)
 
 	// Acts
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "wallet_set",
-		Description: "Set a currency balance. Use force to overwrite an existing balance.",
+		Description: "Set a nonzero currency balance using a string amount, e.g. currency GBP with amount \"12.30\", or JPY with amount \"1230\". A nonempty note is required. Use force to overwrite an existing balance.",
 	}, w.setCurrency)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "wallet_add",
-		Description: "Add a positive delta to an existing currency balance.",
+		Description: "Add a positive string delta to an existing currency balance, e.g. currency GBP with delta \"1.00\" adds one pound. Use wallet_set first if the currency does not exist.",
 	}, w.addCurrency)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "wallet_deduct",
-		Description: "Deduct a positive delta from an existing currency balance.",
+		Description: "Deduct a positive string delta from an existing currency balance, e.g. currency GBP with delta \"1.00\" deducts one pound. Pass a positive delta, not a negative number. Use wallet_set first if the currency does not exist.",
 	}, w.deductCurrency)
 
 	return server

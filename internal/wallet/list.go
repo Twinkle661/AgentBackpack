@@ -2,6 +2,7 @@ package wallet
 
 import (
 	"fmt"
+	"strconv"
 )
 
 
@@ -19,14 +20,21 @@ func (w Wallet) List() ([]WalletEntry, error) {
 
 	for rows.Next() {
 		entry := WalletEntry{}
+		var amountInt int
 
 		if err := rows.Scan(
 			&entry.Currency,
-			&entry.Amount,
+			&amountInt,
 		); err != nil {
 			return nil, err
 		}
 
+		_, amountStr, err := w.AmountParser(entry.Currency, strconv.Itoa(amountInt) )
+		if err != nil {
+			return nil, err
+		}
+
+		entry.Amount = amountStr
 		wallet = append(wallet, entry)
 	}
 	if err := rows.Err(); err != nil {
@@ -39,18 +47,23 @@ func (w Wallet) List() ([]WalletEntry, error) {
 func (w Wallet) ListCurrency(currency string) (WalletEntry, error) {
 	var info WalletEntry
 
-	var amount int64
+	var amountInt int
 
 	err := w.db.QueryRow(`
 		SELECT amount FROM wallet WHERE currency = ?
-	`, currency).Scan(&amount)
+	`, currency).Scan(&amountInt)
     if err != nil {
 		return info, err
     }
 
+	_, amountStr, err := w.AmountParser(currency, strconv.Itoa(amountInt) )
+	if err != nil {
+		return info, err
+	}
+
 	info = WalletEntry{
 		Currency: currency,
-		Amount: amount,
+		Amount: amountStr,
 	}
 
     return info, nil

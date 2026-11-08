@@ -37,7 +37,7 @@ type Wallet struct {
 
 type WalletEntry struct {
 	Currency	string	`db:"currency"`
-	Amount		int64	`db:"amount"`
+	Amount		string	`db:"amount"`
 }
 
 func (w Wallet) Init(note string, force bool) error {

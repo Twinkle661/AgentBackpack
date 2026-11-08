@@ -41,28 +41,20 @@ func (w Wallet) AmountParser(currency string, input string) (int64, string, erro
 
 	if isInt {
 		// Int to Str ("GBP", 1230)  => "12.30"
-		n := len(input)
-		if n <= devimal {
-			patchNumber := devimal - n + 1
-
-			re = regexp.MustCompile(`-`)
-			if !re.MatchString(input) {
-				input = strings.Repeat("0", patchNumber) + input
-			} else {
-				input = "-" + strings.Repeat("0", patchNumber) + strings.ReplaceAll(input, "-", "")
-			}
-
-			n = devimal + 1
+		numInt, err := strconv.Atoi(input)
+		if err != nil {
+			return 0, "", err
 		}
+		returnInt = int64(numInt)
 
-		if devimal == 0 {
-			returnStr = input[:n-devimal] + input[n-devimal:]
-		} else {
-			returnStr = input[:n-devimal] + "." + input[n-devimal:]
+		returnStr, err = w.parserInt(input, devimal)
+		if err != nil {
+			return 0, "", err
 		}
-
 	} else {
 		// Str to Int ("GBP", "12.30") => 1230
+		returnStr = input
+
 		parts := strings.Split(input, ".")
 		if len(parts[1]) != devimal {
 			err := fmt.Errorf(`[WARN] Wallet DB - AmountParser - input devimal not match currency: input = %s, expected devimals = %d`, input, devimal)
@@ -78,4 +70,34 @@ func (w Wallet) AmountParser(currency string, input string) (int64, string, erro
 	}
 
 	return returnInt, returnStr, nil
+}
+
+func (w Wallet) parserInt(input string, devimal int) (string, error) {
+
+	if devimal == 0 {
+		return input, nil
+	}
+
+	// Get Absolute and process absolute first
+	re := regexp.MustCompile(`\d+`)
+	absolute := re.FindString(input)
+
+	var returnAb string
+
+	numLen := len(absolute)
+	if numLen > devimal {
+		returnAb = absolute[:numLen-devimal] + "." + absolute[numLen-devimal:]
+	} else {
+		patchNumber := devimal - numLen + 1
+
+		returnAb = strings.Repeat("0", patchNumber) + absolute
+		returnAb = returnAb[:1] + "." + returnAb[1:]
+	}
+
+	re = regexp.MustCompile(`-`)
+	if !re.MatchString(input) {
+		return returnAb, nil
+	} else {
+		return "-" + returnAb, nil
+	}
 }
