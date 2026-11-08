@@ -1,0 +1,18 @@
+services:
+  agentbackpack:
+    build:
+      context: .
+    image: agentbackpack:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AGENTBACKPACK_DEBUG: "false"
+      AGENTBACKPACK_HOTBAR_SLOTS: "3"
+    volumes:
+      - agentbackpack-data:/app/data
+      # Optional: mount a custom configuration file.
+      # - ./config.yaml:/app/config.yaml:ro
+
+volumes:
+  agentbackpack-data:
