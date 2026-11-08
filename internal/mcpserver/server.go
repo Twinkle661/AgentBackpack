@@ -49,6 +49,20 @@ func New(
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "inventory_patch",
 		Description: "Patch an inventory item. Fields: item, in_hotbar, quantity, description.",
+		// Inference turns Value's Go any type into the boolean schema true,
+		// which some MCP clients cannot decode. Publish an explicit object schema.
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"item":  map[string]any{"type": "string"},
+				"field": map[string]any{"type": "string", "enum": []string{"item", "in_hotbar", "quantity", "description"}},
+				"value": map[string]any{"anyOf": []map[string]any{
+					{"type": "string"}, {"type": "boolean"}, {"type": "integer"},
+				}},
+				"note": map[string]any{"type": "string"},
+			},
+			"required": []string{"item", "field", "value", "note"},
+		},
 	}, i.itemPatch)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "inventory_drop",
