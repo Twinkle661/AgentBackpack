@@ -9,6 +9,27 @@ import (
 )
 
 func (i Inventory) Put(entry InventoryEntry, note string,) error {
+	// Verify Input
+	if entry.Item == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Must specify item")
+		return err
+	}
+
+	if entry.Description == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Must have Description")
+		return err
+	}
+
+	if note == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Must have note")
+		return err
+	}
+
+	if !(entry.Quantity > 0) {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Quantity Must be at least 1")
+		return err
+	}
+
 	// Check Exists
 	itemFound, err := i.listItem(entry.Item)
 	if err == nil {
@@ -85,6 +106,11 @@ func (i Inventory) Patch(
         return err
     }
 
+	if note == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Must have note")
+		return err
+	}
+
 	// Begin
 	tx, err := i.db.Begin()
     if err != nil {
@@ -142,7 +168,19 @@ func (i Inventory) Drop(
 	item string,
 	note string,
 ) error {
-	_, err:= i.listItem(item)
+	// Verify input
+	if item == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Patch - Must specify item")
+		return err
+	} 
+
+	if note == "" {
+		err := fmt.Errorf("[WARN] Inventory DB - Put - Must have note")
+		return err
+	}
+
+	// Check Exists
+	_, err := i.listItem(item)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = fmt.Errorf("[ERROR] Inventory DB - Drop - Item not exist")
 		return err

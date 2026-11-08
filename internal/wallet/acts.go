@@ -8,6 +8,22 @@ import (
 )
 
 func (w Wallet) Set(entry WalletEntry, note string, force bool) error {
+	// Input Verification
+	if len(entry.Currency) != 3 {
+		err := fmt.Errorf("[WARN] Wallet DB - Set - Currency code should be according to ISO 4217 have 3 letters")
+		return err
+	}
+
+	if entry.Amount == 0 {
+		err := fmt.Errorf("[WARN] Wallet DB - Set - Amount cannot be 0")
+		return err
+	}
+
+	if note == "" {
+		err := fmt.Errorf("[WARN] Wallet DB - Set - Must have note")
+		return err
+	}
+
 	// Check Exists
 	currencyFound, err := w.ListCurrency(entry.Currency)
 	if err == nil && !force {
