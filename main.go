@@ -30,7 +30,7 @@ func main() {
 		configPath = "config.yaml"
 	}
 	cfgPath := flag.String("config", configPath, "Configuration file path (AGENTBACKPACK_CONFIG)")
-	mode := flag.String("mode", "api", "Server mode: api or mcp (stdio)")
+	mode := flag.String("mode", "api", "Server mode: api (REST + HTTP MCP) or mcp (stdio)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -107,12 +107,12 @@ func run(ctx context.Context, cfgPath string, mode string) error {
 
 	server := &http.Server{
 		Addr:              cfg.REST.Addr,
-		Handler:           api.New(i, w),
+		Handler:           newHTTPHandler(i, w),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	serverErr := make(chan error, 1)
 	go func() {
-		slog.Info("REST API starting", "addr", cfg.REST.Addr)
+		slog.Info("REST and MCP HTTP server starting", "addr", cfg.REST.Addr, "mcp_path", "/mcp")
 		serverErr <- server.ListenAndServe()
 	}()
 
@@ -132,4 +132,15 @@ func run(ctx context.Context, cfgPath string, mode string) error {
 		}
 		return err
 	}
+}
+
+func newHTTPHandler(i inventory.Inventory, w wallet.Wallet) http.Handler {
+	server := mcpserver.New(i, w)
+	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
+		return server
+	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", http.NewCrossOriginProtection().Handler(mcpHandler))
+	mux.Handle("/", api.New(i, w))
+	return mux
 }
