@@ -25,7 +25,7 @@ func getDevimal(currency string) int {
 
 func (w Wallet) AmountParser(currency string, input string) (int64, string, error) {
 	// Input Verify
-	re := regexp.MustCompile(`/^-?\d+(\.\d+)?$/`)
+	re := regexp.MustCompile(`^-?\d+(\.\d+)?$`)
 	if !re.MatchString(input) {
 		err := fmt.Errorf(`[WARN] Wallet DB - AmountParser - amount input should be valid number: input = %s`, input)
 		return 0, "", err
@@ -36,8 +36,8 @@ func (w Wallet) AmountParser(currency string, input string) (int64, string, erro
 	var returnInt int64 = 0
 	var returnStr string = ""
 	
-	re = regexp.MustCompile(`/\.\d+$/`)
-	isInt := re.MatchString(input)
+	re = regexp.MustCompile(`\.\d+$`)
+	isInt := !re.MatchString(input)
 
 	if isInt {
 		// Int to Str ("GBP", 1230)  => "12.30"
@@ -45,10 +45,21 @@ func (w Wallet) AmountParser(currency string, input string) (int64, string, erro
 		if n <= devimal {
 			patchNumber := devimal - n + 1
 
-			input = strings.Repeat("0", patchNumber) + input
+			re = regexp.MustCompile(`-`)
+			if !re.MatchString(input) {
+				input = strings.Repeat("0", patchNumber) + input
+			} else {
+				input = "-" + strings.Repeat("0", patchNumber) + strings.ReplaceAll(input, "-", "")
+			}
+
+			n = devimal + 1
 		}
 
-		returnStr = input[:n-devimal] + "." + input[n-devimal:]
+		if devimal == 0 {
+			returnStr = input[:n-devimal] + input[n-devimal:]
+		} else {
+			returnStr = input[:n-devimal] + "." + input[n-devimal:]
+		}
 
 	} else {
 		// Str to Int ("GBP", "12.30") => 1230

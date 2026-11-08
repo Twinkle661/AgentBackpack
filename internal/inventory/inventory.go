@@ -123,7 +123,7 @@ func (i Inventory) Verify() (string, error) {
 		return "", err
 	}
 
-	hotbarLimit := i.config.Inventory.Hotbar_slots
+	hotbarLimit := i.config.Inventory.HotbarSlots
 	if hotbarCount > hotbarLimit {
 		infoList = append(infoList, fmt.Sprintf("[WARN] Inventory Hotbar Items exceeded limit: limit %d, exist %d. Use Inventory.List to check.", hotbarLimit, hotbarCount))
 	}

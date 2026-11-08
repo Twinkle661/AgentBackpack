@@ -12,6 +12,7 @@ func (w Wallet) Set(entry WalletEntry, note string, force bool) error {
 	currencyFound, err := w.ListCurrency(entry.Currency)
 	if err == nil && !force {
 		err = fmt.Errorf("[WARN] Wallet DB - Set - Currency existed, set Force to true to update: amout = %d", currencyFound)
+		return err
 	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
         return err
     }

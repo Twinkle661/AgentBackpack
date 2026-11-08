@@ -20,12 +20,12 @@ func New(db *sql.DB) (Wallet, string, error) {
 
 	err = w.Init("New", false)
 	if err != nil {
-		return w, "", nil
+		return w, "", err
 	}
 
 	info, err := w.Normalize()
 	if err != nil {
-		return w, "", nil
+		return w, "", err
 	}
 
 	return w, info, nil
@@ -99,7 +99,7 @@ func (w Wallet) Normalize() (string, error) {
 	// Remove 0 values
 	zeroRows, err := tx.Query(`
 		SELECT currency
-		FROM inventory
+		FROM wallet
 		WHERE amount = 0
 	`)
 	if err != nil {
@@ -147,13 +147,21 @@ func (w Wallet) Normalize() (string, error) {
 			0,
 			"Normalizing",
 		}
-		w.logger(tx, logEntry)
+		err = w.logger(tx, logEntry)
+		if err != nil {
+			return "", err
+		}
 
 		// Append info
 		infoList = append(infoList, actInfo)
 	}
 
 	// Return
+	err = tx.Commit()
+	if err != nil {
+		return "", err
+	}
+	
 	info := strings.Join(infoList, "\n")
 	return info, nil
 }

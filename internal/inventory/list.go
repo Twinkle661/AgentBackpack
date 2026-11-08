@@ -46,7 +46,7 @@ func (i Inventory) ListHotbar() ([]InventoryEntry, error) {
 		WHERE in_hotbar IS TRUE
 		ORDER BY item DESC
 		LIMIT (?)
-	`, i.config.Inventory.Hotbar_slots)
+	`, i.config.Inventory.HotbarSlots)
     if err != nil {
 		err = fmt.Errorf("[WARN] Inventory DB - ListHotbar - attempt to select items: %w", err)
 		return nil, err

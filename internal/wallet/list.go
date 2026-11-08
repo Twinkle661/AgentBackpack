@@ -36,15 +36,22 @@ func (w Wallet) List() ([]WalletEntry, error) {
     return wallet, nil
 }
 
-func (w Wallet) ListCurrency(currency string) (int64, error) {
+func (w Wallet) ListCurrency(currency string) (WalletEntry, error) {
+	var info WalletEntry
+
 	var amount int64
 
 	err := w.db.QueryRow(`
 		SELECT amount FROM wallet WHERE currency = ?
 	`, currency).Scan(&amount)
     if err != nil {
-		return 0, err
+		return info, err
     }
 
-    return amount, nil
+	info = WalletEntry{
+		Currency: currency,
+		Amount: amount,
+	}
+
+    return info, nil
 }
