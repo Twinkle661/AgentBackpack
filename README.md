@@ -138,8 +138,10 @@ docker compose -f compose.example.yaml logs -f
 docker compose -f compose.example.yaml down      # keeps data; `down -v` deletes it
 ```
 
-The image runs as UID/GID `10001:10001` and stores the database in the
-`agentbackpack-data` volume at `/app/data/data.db`. It sets
+The image runs as UID/GID `1000:100` by default (change with
+`--build-arg UID=... --build-arg GID=...`; the UID maps directly to the
+host user) and stores the database in the `agentbackpack-data` volume at
+`/app/data/data.db`. The data directory must be writable by that user. It sets
 `AGENTBACKPACK_ROOT=/app` and `AGENTBACKPACK_REST_ADDR=0.0.0.0:8080`. If
 you bind-mount a host directory instead of the named volume, make it
 writable by that UID first. Build with `--build-arg VERSION=...` to stamp
