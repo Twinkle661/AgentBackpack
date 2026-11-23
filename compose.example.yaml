@@ -9,6 +9,8 @@ services:
     environment:
       AGENTBACKPACK_DEBUG: "false"
       AGENTBACKPACK_HOTBAR_SLOTS: "3"
+      # Generate one with: openssl rand -hex 32
+      AGENTBACKPACK_AUTH_TOKEN: "${AGENTBACKPACK_AUTH_TOKEN:?set AGENTBACKPACK_AUTH_TOKEN}"
     volumes:
       - agentbackpack-data:/app/data
       # Optional: mount a custom configuration file.

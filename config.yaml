@@ -1,7 +1,19 @@
-debug: false
-# Relative to this config file; database is stored at <root>/data/data.db.
+# Paths are relative to this file. The database lives at <root>/data/data.db.
 root: .
+
+# Debug enables debug logging AND exposes destructive admin reset
+# (POST /admin/reset, MCP tool admin_reset). Keep false in normal use.
+debug: false
+
 rest:
   addr: 127.0.0.1:8080
+
+# HTTP mode refuses to start without a token unless auth is disabled.
+# Prefer token_file or the AGENTBACKPACK_AUTH_TOKEN environment variable;
+# tokens must be at least 16 characters. stdio mode needs no token.
+auth:
+  token_file: ""
+  disabled: false
+
 inventory:
   hotbar_slots: 3
