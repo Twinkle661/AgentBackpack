@@ -1,6 +1,7 @@
 services:
   agentbackpack:
     image: ghcr.io/twinkle661/agentbackpack:latest
+    container_name: agentbackpack
     # To build from source instead, uncomment this and run with --build.
     # build: .
     restart: unless-stopped
