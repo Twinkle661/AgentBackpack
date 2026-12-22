@@ -118,7 +118,7 @@ curl http://127.0.0.1:8080/mcp \
 ```sh
 docker run --rm -i \
   --mount type=volume,source=agentbackpack-mcp-data,target=/app/data \
-  agentbackpack:local -mode mcp
+  ghcr.io/twinkle661/agentbackpack:latest -mode mcp
 ```
 
 ## Running
@@ -139,13 +139,14 @@ docker run -d --name agentbackpack -p 127.0.0.1:8080:8080 \
   ghcr.io/twinkle661/agentbackpack:latest
 ```
 
-Docker Compose, building locally:
+Docker Compose, using the same image:
 
 ```sh
 export AGENTBACKPACK_AUTH_TOKEN=$(openssl rand -hex 32)
-docker compose -f compose.example.yaml up -d --build
+docker compose -f compose.example.yaml up -d
 curl -H "Authorization: Bearer $AGENTBACKPACK_AUTH_TOKEN" http://127.0.0.1:8080/inventory/items
 docker compose -f compose.example.yaml logs -f
+docker compose -f compose.example.yaml pull      # update: pull, then `up -d` again
 docker compose -f compose.example.yaml down      # keeps data; `down -v` deletes it
 ```
 
