@@ -128,7 +128,18 @@ go run . -config config.yaml            # needs auth configured, see above
 go test ./...
 ```
 
-Docker Compose:
+Prebuilt images (amd64, arm64) are published to GHCR on every push to `main`,
+as `latest` and `sha-<commit>`:
+
+```sh
+export AGENTBACKPACK_AUTH_TOKEN=$(openssl rand -hex 32)
+docker run -d --name agentbackpack -p 127.0.0.1:8080:8080 \
+  -e AGENTBACKPACK_AUTH_TOKEN \
+  -v agentbackpack-data:/app/data \
+  ghcr.io/twinkle661/agentbackpack:latest
+```
+
+Docker Compose, building locally:
 
 ```sh
 export AGENTBACKPACK_AUTH_TOKEN=$(openssl rand -hex 32)
@@ -165,3 +176,7 @@ internal/server     HTTP assembly: auth, /mcp, /healthz, cross-origin protection
 Dependencies only point downward; the domain packages do not import
 config, store or any transport. Schema changes are appended as new
 migration steps in the domain package; never edit an existing step.
+
+## License
+
+[MIT](LICENSE)
