@@ -1,8 +1,8 @@
 services:
   agentbackpack:
-    build:
-      context: .
-    image: agentbackpack:local
+    image: ghcr.io/twinkle661/agentbackpack:latest
+    # To build from source instead, uncomment this and run with --build.
+    # build: .
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
